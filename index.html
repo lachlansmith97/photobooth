@@ -8,12 +8,12 @@
     <meta name="keywords" content="photo booth, wedding photo booth, party photo booth, vintage photo strips, photo booth rental alternative, birthday photo booth, corporate event photo booth">
     
     <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-SV6XZMC22S"></script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
-        gtag('config', 'G-SV6XZMC22S');
+        gtag('config', 'G-XXXXXXXXXX');
     </script>
     <!-- End Google Analytics -->
     
@@ -470,6 +470,24 @@
             cursor: not-allowed;
         }
 
+        .reset-btn {
+            background: transparent;
+            color: var(--chrome-light);
+            border-style: dashed;
+        }
+
+        .reset-btn:hover {
+            background: var(--black);
+        }
+
+        .share-instructions {
+            text-align: center;
+            color: var(--chrome);
+            font-size: 0.95rem;
+            font-style: italic;
+            margin-top: 15px;
+        }
+
         /* ===== MODAL ===== */
         .modal {
             display: none;
@@ -598,10 +616,13 @@
             </div>
 
             <div class="action-buttons">
+                <button class="action-btn" id="retakeBtn" onclick="retakeFromPreview()" style="background: var(--black); color: var(--chrome-light);">Not Happy? Retake Photos</button>
                 <button class="action-btn collect-btn" id="collectBtn" onclick="collectPhoto()">Collect Photo</button>
-                <button class="action-btn download-btn hidden" id="downloadBtn" onclick="downloadStrip()">Download</button>
                 <button class="action-btn share-btn hidden" id="shareBtn" onclick="shareStrip()">Share</button>
+                <button class="action-btn reset-btn hidden" id="restartBtn" onclick="restartSession()">Start Over</button>
             </div>
+            
+            <p id="shareInstructions" class="share-instructions hidden">Tap 'Share' to save to your camera roll or share on social media</p>
         </div>
     </div>
 
@@ -698,6 +719,8 @@
 
             // All photos captured
             photoIndicator.textContent = 'All photos captured!';
+            
+            // Wait 1.5 seconds then advance to customize
             setTimeout(() => {
                 if (stream) {
                     stream.getTracks().forEach(track => track.stop());
@@ -862,15 +885,15 @@
             }
             
             // Layout regions
-            const borderSide = 40;
+            const borderSide = 50; // Increased from 40 for more border
             const timestampHeight = includeTimestamp ? 40 : 0;
-            const messageHeight = customMessage ? 60 : 0; // No extra space if no message
-            const gap = 15;
+            const messageHeight = customMessage ? 60 : 0;
+            const gap = 25; // Increased from 15 for more spacing between photos
             
-            // Calculate photo frame dimensions
+            // Calculate photo frame dimensions (smaller frames)
             const frameWidth = stripWidth - (borderSide * 2);
             const availablePhotoHeight = stripHeight - (borderSide * 2) - timestampHeight - messageHeight - (gap * 2);
-            const frameHeight = Math.floor(availablePhotoHeight / 3);
+            const frameHeight = Math.floor(availablePhotoHeight / 3) - 20; // Reduced frame height for smaller look
             
             // Starting Y position for photos (after top border and timestamp)
             const photoStartY = borderSide + timestampHeight;
@@ -991,26 +1014,23 @@
                     finalStripDataUrl = stripPreview.toDataURL('image/png');
                     
                     document.getElementById('collectBtn').disabled = true;
-                    document.getElementById('downloadBtn').classList.remove('hidden');
-                    document.getElementById('downloadBtn').disabled = false;
+                    document.getElementById('retakeBtn').style.display = 'none'; // Hide retake after collecting
                     document.getElementById('shareBtn').classList.remove('hidden');
                     document.getElementById('shareBtn').disabled = false;
+                    document.getElementById('restartBtn').classList.remove('hidden');
+                    document.getElementById('shareInstructions').classList.remove('hidden');
                 }, 100);
             });
-        }
-
-        // DOWNLOAD
-        function downloadStrip() {
-            const link = document.createElement('a');
-            link.download = `photobooth-strip-${Date.now()}.png`;
-            link.href = finalStripDataUrl || stripPreview.toDataURL('image/png');
-            link.click();
         }
 
         // SHARE
         async function shareStrip() {
             if (!navigator.share) {
-                alert('Sharing not supported on this device. Please use the download button.');
+                // Fallback: download if share not supported
+                const link = document.createElement('a');
+                link.download = `photobooth-strip-${Date.now()}.png`;
+                link.href = finalStripDataUrl || stripPreview.toDataURL('image/png');
+                link.click();
                 return;
             }
             
@@ -1026,6 +1046,42 @@
             } catch (err) {
                 console.log('Share failed:', err);
             }
+        }
+
+        // RESTART SESSION
+        function restartSession() {
+            // Reset everything
+            capturedPhotos = [];
+            customMessage = '';
+            includeTimestamp = false;
+            finalStripDataUrl = null;
+            
+            // Reset form
+            document.getElementById('customMessage').value = '';
+            document.getElementById('timestampToggle').checked = false;
+            
+            // Go back to landing page
+            goToPage('landingPage');
+        }
+
+        // RETAKE PHOTOS (from preview page)
+        async function retakeFromPreview() {
+            // Clear captured photos
+            capturedPhotos = [];
+            
+            // Reset customize form
+            document.getElementById('customMessage').value = '';
+            document.getElementById('timestampToggle').checked = false;
+            customMessage = '';
+            includeTimestamp = false;
+            
+            // Go back to method selection (camera or upload)
+            goToPage('methodPage');
+        }
+
+        function retakePhotos() {
+            // Old function - can be removed but keeping for safety
+            retakeFromPreview();
         }
 
         // PREVIEW MODAL
